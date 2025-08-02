@@ -1,0 +1,178 @@
+-- This is the final, corrected LocalScript. Place it in StarterPlayer > StarterPlayerScripts.
+
+-- Services
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+-- Player and GUI variables
+local localPlayer = Players.LocalPlayer
+local playerGui = localPlayer:WaitForChild("PlayerGui")
+local selectedPlayer = nil -- This will store the player you select
+
+-- Create the main ScreenGui to hold all elements
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "MainGUIs"
+screenGui.Parent = playerGui
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.ResetOnSpawn = false
+
+--== UI CONTROLS (TOGGLE BUTTON AND PLAYER LIST) ==--
+
+-- Toggle button for the Player List GUI
+local toggleButton = Instance.new("TextButton")
+toggleButton.Name = "ToggleButton"
+toggleButton.Parent = screenGui
+toggleButton.Size = UDim2.new(0, 120, 0, 40)
+toggleButton.Position = UDim2.new(0, 15, 0, 15)
+toggleButton.BackgroundColor3 = Color3.fromRGB(52, 152, 219)
+toggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleButton.Font = Enum.Font.SourceSansBold
+toggleButton.Text = "Toggle gui" -- CHANGED
+toggleButton.TextSize = 18
+toggleButton.Draggable = true
+toggleButton.Active = true
+local toggleCorner = Instance.new("UICorner")
+toggleCorner.CornerRadius = UDim.new(0, 8)
+toggleCorner.Parent = toggleButton
+
+-- Main frame for player selection
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Parent = screenGui
+mainFrame.Size = UDim2.new(0, 350, 0, 120)
+mainFrame.Position = UDim2.new(0.5, -175, 0.5, -60)
+mainFrame.BackgroundColor3 = Color3.fromRGB(39, 42, 44)
+mainFrame.BackgroundTransparency = 0.3
+mainFrame.BorderSizePixel = 0
+mainFrame.Visible = false
+mainFrame.Active = true
+mainFrame.Draggable = true
+local frameCorner = Instance.new("UICorner")
+frameCorner.CornerRadius = UDim.new(0, 12)
+frameCorner.Parent = mainFrame
+
+-- Shadow for main frame
+local shadowFrame = Instance.new("Frame")
+shadowFrame.Name = "Shadow"; shadowFrame.Parent = mainFrame; shadowFrame.Position = UDim2.new(0, 0, 0, 4); shadowFrame.Size = UDim2.new(1, 0, 1, 0); shadowFrame.BackgroundColor3 = Color3.fromRGB(20, 22, 23); shadowFrame.BackgroundTransparency = 0.3; shadowFrame.ZIndex = -1
+local shadowCorner = Instance.new("UICorner")
+shadowCorner.CornerRadius = UDim.new(0, 12)
+shadowCorner.Parent = shadowFrame
+
+-- Title
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Parent = mainFrame; titleLabel.Size = UDim2.new(1, -40, 0, 40); titleLabel.Position = UDim2.new(0, 0, 0, 5); titleLabel.BackgroundTransparency = 1; titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255); titleLabel.Font = Enum.Font.SourceSansBold; titleLabel.Text = "Player Select"; titleLabel.TextSize = 22
+
+-- Player list functionality
+local playerListButton = Instance.new("TextButton")
+playerListButton.Name = "PlayerListButton"; playerListButton.Parent = mainFrame; playerListButton.Size = UDim2.new(0, 310, 0, 40); playerListButton.Position = UDim2.new(0.5, -155, 0, 55); playerListButton.BackgroundColor3 = Color3.fromRGB(60, 63, 65); playerListButton.TextColor3 = Color3.fromRGB(220, 220, 220); playerListButton.Font = Enum.Font.SourceSans; playerListButton.Text = "Search for players..."; playerListButton.TextSize = 18
+local listButtonCorner = Instance.new("UICorner")
+listButtonCorner.CornerRadius = UDim.new(0, 8)
+listButtonCorner.Parent = playerListButton
+local playerListFrame = Instance.new("ScrollingFrame")
+playerListFrame.Name = "PlayerListFrame"; playerListFrame.Parent = mainFrame; playerListFrame.Size = UDim2.new(0, 310, 0, 130); playerListFrame.Position = UDim2.new(0.5, -155, 0, 100); playerListFrame.BackgroundColor3 = Color3.fromRGB(45, 48, 50); playerListFrame.BorderSizePixel = 0; playerListFrame.Visible = false; playerListFrame.ZIndex = 2; playerListFrame.ScrollBarThickness = 6
+local listFrameCorner = Instance.new("UICorner")
+listFrameCorner.CornerRadius = UDim.new(0, 8)
+listFrameCorner.Parent = playerListFrame
+local listLayout = Instance.new("UIListLayout")
+listLayout.Parent = playerListFrame; listLayout.SortOrder = Enum.SortOrder.Name; listLayout.Padding = UDim.new(0, 5)
+local playerTemplate = Instance.new("TextButton")
+playerTemplate.Name = "PlayerTemplate"; playerTemplate.Size = UDim2.new(1, -10, 0, 30); playerTemplate.BackgroundColor3 = Color3.fromRGB(60, 63, 65); playerTemplate.TextColor3 = Color3.fromRGB(255, 255, 255); playerTemplate.Font = Enum.Font.SourceSansSemibold; playerTemplate.TextSize = 16
+local templateCorner = Instance.new("UICorner")
+templateCorner.CornerRadius = UDim.new(0, 6)
+templateCorner.Parent = playerTemplate
+
+-- Close Button
+local closeButton = Instance.new("TextButton")
+closeButton.Parent = mainFrame; closeButton.Size = UDim2.new(0, 30, 0, 30); closeButton.Position = UDim2.new(1, -35, 0, 5); closeButton.BackgroundColor3 = Color3.fromRGB(231, 76, 60); closeButton.TextColor3 = Color3.fromRGB(255, 255, 255); closeButton.Font = Enum.Font.SourceSansBold; closeButton.Text = "X"; closeButton.TextSize = 20
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 8)
+closeCorner.Parent = closeButton
+
+--== SIDE PANEL (for player actions) ==--
+local sideFrame = Instance.new("Frame")
+sideFrame.Name = "SideFrame"; sideFrame.Parent = screenGui; sideFrame.Size = UDim2.new(0, 250, 0, 295); sideFrame.BackgroundColor3 = Color3.fromRGB(39, 42, 44); sideFrame.BackgroundTransparency = 0.2; sideFrame.BorderSizePixel = 0; sideFrame.Visible = false; sideFrame.ClipsDescendants = true
+local sideFrameCorner = Instance.new("UICorner"); sideFrameCorner.CornerRadius = UDim.new(0, 10); sideFrameCorner.Parent = sideFrame
+local profilePicture = Instance.new("ImageLabel"); profilePicture.Name = "ProfilePicture"; profilePicture.Parent = sideFrame; profilePicture.Size = UDim2.new(0, 80, 0, 80); profilePicture.Position = UDim2.new(0.5, 0, 0, 15); profilePicture.AnchorPoint = Vector2.new(0.5, 0); profilePicture.BackgroundTransparency = 1
+local picCorner = Instance.new("UICorner"); picCorner.CornerRadius = UDim.new(1, 0); picCorner.Parent = profilePicture
+local targetUsernameLabel = Instance.new("TextLabel"); targetUsernameLabel.Name = "TargetUsernameLabel"; targetUsernameLabel.Parent = sideFrame; targetUsernameLabel.Size = UDim2.new(1, -20, 0, 30); targetUsernameLabel.Position = UDim2.new(0.5, 0, 0, 105); targetUsernameLabel.AnchorPoint = Vector2.new(0.5, 0); targetUsernameLabel.BackgroundColor3 = Color3.fromRGB(44, 62, 80); targetUsernameLabel.TextColor3 = Color3.fromRGB(236, 240, 241); targetUsernameLabel.Font = Enum.Font.SourceSans; targetUsernameLabel.TextSize = 16
+local targetUserCorner = Instance.new("UICorner"); targetUserCorner.CornerRadius = UDim.new(0, 6); targetUserCorner.Parent = targetUsernameLabel
+local buttonContainer = Instance.new("Frame")
+buttonContainer.Parent = sideFrame; buttonContainer.Size = UDim2.new(1, -20, 0, 135); buttonContainer.Position = UDim2.new(0.5, 0, 1, -15); buttonContainer.AnchorPoint = Vector2.new(0.5, 1); buttonContainer.BackgroundTransparency = 1
+local buttonLayout = Instance.new("UIListLayout")
+buttonLayout.Parent = buttonContainer; buttonLayout.Padding = UDim.new(0, 10); buttonLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+local sideAutoAcceptButton = Instance.new("TextButton")
+sideAutoAcceptButton.Parent = buttonContainer; sideAutoAcceptButton.Size = UDim2.new(1, 0, 0, 35); sideAutoAcceptButton.BackgroundColor3 = Color3.fromRGB(22, 160, 133); sideAutoAcceptButton.TextColor3 = Color3.fromRGB(255, 255, 255); sideAutoAcceptButton.Font = Enum.Font.SourceSansBold; sideAutoAcceptButton.Text = "AUTO ACCEPT TRADE"; sideAutoAcceptButton.TextSize = 16
+local sideAcceptCorner = Instance.new("UICorner"); sideAcceptCorner.CornerRadius = UDim.new(0, 8); sideAcceptCorner.Parent = sideAutoAcceptButton
+local sideFreezeButton = Instance.new("TextButton")
+sideFreezeButton.Parent = buttonContainer; sideFreezeButton.Size = UDim2.new(1, 0, 0, 35); sideFreezeButton.BackgroundColor3 = Color3.fromRGB(26, 188, 156); sideFreezeButton.TextColor3 = Color3.fromRGB(255, 255, 255); sideFreezeButton.Font = Enum.Font.SourceSansBold; sideFreezeButton.Text = "FREEZE PLAYER SCREEN"; sideFreezeButton.TextSize = 16
+local sideFreezeCorner = Instance.new("UICorner"); sideFreezeCorner.CornerRadius = UDim.new(0, 8); sideFreezeCorner.Parent = sideFreezeButton
+local sideAddPetsButton = Instance.new("TextButton")
+sideAddPetsButton.Parent = buttonContainer; sideAddPetsButton.Size = UDim2.new(1, 0, 0, 35); sideAddPetsButton.BackgroundColor3 = Color3.fromRGB(44, 62, 80); sideAddPetsButton.TextColor3 = Color3.fromRGB(255, 255, 255); sideAddPetsButton.Font = Enum.Font.SourceSansBold; sideAddPetsButton.Text = "FORCE ADD PETS"; sideAddPetsButton.TextSize = 16 -- CHANGED
+local sideAddPetsCorner = Instance.new("UICorner"); sideAddPetsCorner.CornerRadius = UDim.new(0, 8); sideAddPetsCorner.Parent = sideAddPetsButton
+
+--- SCRIPT FUNCTIONALITY ---
+
+sideAutoAcceptButton.MouseButton1Click:Connect(function() if selectedPlayer then print("Running 'Auto Accept' on: " .. selectedPlayer.Name) end end)
+sideFreezeButton.MouseButton1Click:Connect(function() if selectedPlayer then print("Running 'Freeze Screen' on: " .. selectedPlayer.Name) end end)
+sideAddPetsButton.MouseButton1Click:Connect(function() if selectedPlayer then print("Running 'Force Add Pets' for: " .. selectedPlayer.Name) end end)
+
+local function updatePlayerList()
+	for _, child in ipairs(playerListFrame:GetChildren()) do if child:IsA("TextButton") then child:Destroy() end end
+	for _, player in ipairs(Players:GetPlayers()) do
+		local newPlayerEntry = playerTemplate:Clone(); newPlayerEntry.Text = player.Name; newPlayerEntry.Parent = playerListFrame
+		newPlayerEntry.MouseButton1Click:Connect(function()
+			setSidePanelVisible(true, player); playerListFrame.Visible = false; playerListButton.Text = player.Name
+		end)
+	end
+end
+
+local isSidePanelVisible = false; local slideTween = nil
+function setSidePanelVisible(visible, playerObject)
+	if slideTween and slideTween.PlaybackState == Enum.PlaybackState.Playing then slideTween:Cancel() end
+	isSidePanelVisible = visible
+	local startPos, endPos
+	local mainFramePos, mainFrameSize = mainFrame.Position, mainFrame.AbsoluteSize
+	local hiddenPos = UDim2.new(mainFramePos.X.Scale, mainFramePos.X.Offset + mainFrameSize.X, mainFramePos.Y.Scale, mainFramePos.Y.Offset)
+	local visiblePos = UDim2.new(mainFramePos.X.Scale, mainFramePos.X.Offset + mainFrameSize.X + 10, mainFramePos.Y.Scale, mainFramePos.Y.Offset)
+	if visible and playerObject then
+		selectedPlayer = playerObject; sideFrame.Visible = true; targetUsernameLabel.Text = playerObject.Name
+		local s, c = pcall(function() return Players:GetUserThumbnailAsync(playerObject.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100) end)
+		if s and c then profilePicture.Image = c else profilePicture.Image = "" end
+		startPos, endPos = hiddenPos, visiblePos
+	else
+		selectedPlayer = nil; startPos, endPos = sideFrame.Position, hiddenPos; playerListButton.Text = "Search for players..."
+	end
+	sideFrame.Position = startPos
+	local tween = TweenService:Create(sideFrame, TweenInfo.new(0.4, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {Position = endPos}); tween:Play()
+	if not visible then tween.Completed:Once(function() sideFrame.Visible = false end) end
+end
+
+playerListButton.MouseButton1Click:Connect(function() if playerListFrame.Visible then playerListFrame.Visible = false else updatePlayerList(); playerListFrame.Visible = true end end)
+toggleButton.MouseButton1Click:Connect(function() mainFrame.Visible = not mainFrame.Visible; playerListFrame.Visible = false; if not mainFrame.Visible and isSidePanelVisible then setSidePanelVisible(false) end end)
+closeButton.MouseButton1Click:Connect(function() mainFrame.Visible = false; playerListFrame.Visible = false; if isSidePanelVisible then setSidePanelVisible(false) end end)
+
+local function makeDraggable(guiObject)
+    local dragging = false; local dragInput, dragStart, startPos, sideStartPos
+    guiObject.InputBegan:Connect(function(input)
+        if (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) and guiObject.Draggable then
+            dragging, dragStart, startPos, sideStartPos = true, input.Position, guiObject.Position, sideFrame.Position
+            local c; c = input.Changed:Connect(function() if input.UserInputState == Enum.UserInputState.End then dragging, c = false, c:Disconnect() end end)
+        end
+    end)
+    guiObject.InputChanged:Connect(function(input) if (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then dragInput = input end end)
+    UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - dragStart
+            if guiObject == toggleButton then
+                 guiObject.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+            else
+                guiObject.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+			    if isSidePanelVisible then sideFrame.Position = UDim2.new(sideStartPos.X.Scale, sideStartPos.X.Offset + delta.X, sideStartPos.Y.Scale, sideStartPos.Y.Offset + delta.Y) end
+            end
+        end
+    end)
+end
+
+makeDraggable(mainFrame)
+makeDraggable(toggleButton)
